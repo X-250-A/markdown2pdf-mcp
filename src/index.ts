@@ -486,6 +486,7 @@ export class MarkdownPdfServer {
 
     const { renderBatchPDF } = await import('./puppeteer/render.js');
     const tempHtmlFiles: string[] = [];
+    const keptHtmlPaths: string[] = [];
     const batchRenderItems: any[] = [];
 
     try {
@@ -507,7 +508,7 @@ export class MarkdownPdfServer {
         const html = this.buildHtmlContent(markdown, merged);
 
         const tmpHtmlPath = await this.createTempHtmlFile(html);
-        tempHtmlFiles.push(tmpHtmlPath);
+        (merged.debug ? keptHtmlPaths : tempHtmlFiles).push(tmpHtmlPath);
 
         batchRenderItems.push(
           this.renderOptions(merged, {
@@ -535,6 +536,13 @@ export class MarkdownPdfServer {
           summaryLines.push(`| ✅ Success | \`${res.pdfPath}\` | Generated successfully |`);
         } else {
           summaryLines.push(`| ❌ Failed | \`${res.pdfPath}\` | ${res.error || 'Unknown error'} |`);
+        }
+      }
+
+      if (keptHtmlPaths.length > 0) {
+        summaryLines.push('', 'Intermediate HTML kept for debugging:');
+        for (const keptPath of keptHtmlPaths) {
+          summaryLines.push(`- \`${keptPath}\``);
         }
       }
 

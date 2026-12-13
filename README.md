@@ -125,7 +125,7 @@ The server provides three focused tools:
   showPageNumbers?: boolean;// Show page numbers in footer (default: false)
   locale?: string;          // 'en' (default) or 'zh' page-number footer language
   overwrite?: boolean;      // Replace existing output instead of appending -1, -2... (default: false)
-  debug?: boolean;          // Keep & report intermediate HTML path (default: false)
+  debug?: boolean;          // Keep & report intermediate HTML path (default: false; per-document, and via batch sharedConfig)
   headerText?: string;      // Custom running header text
   footerText?: string;      // Custom running footer text
 }

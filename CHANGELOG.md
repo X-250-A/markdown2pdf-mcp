@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `overwrite` parameter: replace an existing output file instead of appending a numeric suffix; when a suffix is applied, the result now reports it explicitly.
 - Result metadata: page count and file size are now included in the tool result.
 - `debug` parameter: keep and report the intermediate HTML path for troubleshooting.
+- `debug` also works in `batch_create_pdf`: per document or via `sharedConfig`; kept HTML paths are listed in the batch summary and excluded from cleanup.
 - Cross-platform build: `copy-assets` script no longer relies on POSIX `mkdir -p`/`cp` (previously broken on Windows cmd); symlink-escape test skips gracefully when the OS refuses symlinks (EPERM/EACCES on Windows without developer mode).
 
 ### Changed

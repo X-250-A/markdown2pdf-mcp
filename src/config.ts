@@ -242,6 +242,7 @@ const SHARED_CONFIG_KEYS = [
   'watermarkScope',
   'locale',
   'overwrite',
+  'debug',
 ] as const;
 
 export function sharedConfigProperties(): Record<string, unknown> {

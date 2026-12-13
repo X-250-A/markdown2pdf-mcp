@@ -469,6 +469,30 @@ describe('MarkdownPdfServer', () => {
     }
   });
 
+  it('keeps and reports intermediate HTML in batch_create_pdf only for debug documents', async () => {
+    const tempDir = tmp.dirSync({ unsafeCleanup: true });
+    process.env.M2P_OUTPUT_DIR = tempDir.name;
+
+    try {
+      const response = await invokeTool('batch_create_pdf', {
+        documents: [
+          { markdown: '# Doc 1', outputFilename: 'dbg1.pdf', debug: true },
+          { markdown: '# Doc 2', outputFilename: 'dbg2.pdf' },
+        ],
+      });
+
+      const text = response.content[0].text;
+      expect(text).toContain('Intermediate HTML kept for debugging:');
+      const keptLines = (text as string).split('\n').filter((line: string) => line.startsWith('- `'));
+      expect(keptLines).toHaveLength(1);
+      const keptPath = keptLines[0].replace(/^- `(.+)`$/, '$1');
+      expect(fs.existsSync(keptPath)).toBe(true);
+      fs.unlinkSync(keptPath);
+    } finally {
+      tempDir.removeCallback();
+    }
+  });
+
   it('rejects empty documents array in batch_create_pdf', async () => {
     await expect(
       invokeTool('batch_create_pdf', { documents: [] })
