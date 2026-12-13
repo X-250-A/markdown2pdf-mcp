@@ -3,6 +3,7 @@ import { pathToFileURL, fileURLToPath } from 'url';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
+import { DEFAULTS, TIMINGS } from '../config.js';
 
 const CHROME_VERSION = '131.0.6778.204';
 
@@ -133,15 +134,14 @@ async function renderPageInBrowser(browser, {
   allowAllImages,
   paperFormat,
   paperOrientation,
-  paperBorder = '2cm',
   margin,
   watermarkScope,
   showPageNumbers,
   headerText = '',
   footerText = '',
-  locale = 'en',
-  renderDelay = 7000,
-  loadTimeout = 60000
+  locale = DEFAULTS.locale,
+  renderDelay = TIMINGS.baseRenderDelay,
+  loadTimeout = TIMINGS.baseLoadTimeout
 }) {
   const verbose = process.env.M2P_VERBOSE === 'true';
   const page = await browser.newPage();
@@ -294,10 +294,10 @@ async function renderPageInBrowser(browser, {
     );
 
     const pdfMargin = {
-      top: margin?.top || paperBorder,
-      right: margin?.right || paperBorder,
-      bottom: margin?.bottom || paperBorder,
-      left: margin?.left || paperBorder
+      top: margin?.top ?? '0',
+      right: margin?.right ?? '0',
+      bottom: margin?.bottom ?? '0',
+      left: margin?.left ?? '0'
     };
 
     await page.pdf({

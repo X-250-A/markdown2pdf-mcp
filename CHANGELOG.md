@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `debug` parameter: keep and report the intermediate HTML path for troubleshooting.
 - Cross-platform build: `copy-assets` script no longer relies on POSIX `mkdir -p`/`cp` (previously broken on Windows cmd); symlink-escape test skips gracefully when the OS refuses symlinks (EPERM/EACCES on Windows without developer mode).
 
+### Changed
+
+- SSOT refactor: new `src/config.ts` is the single source of truth for enums, shared types, `DEFAULTS`, `TIMINGS`, margin resolution (`resolveMargins`), dynamic timings (`computeTimings`) and per-document JSON-schema fragments (`DOC_PROPERTIES`, `sharedConfigProperties`). `index.ts`, `validator.ts` and `render.js` derive defaults/margins/timings from it instead of repeating literals; `render.js` no longer re-derives margins from `paperBorder` (resolved once in `index.ts`); the batch path uses the same dynamic timings as single conversions; batch and sharedConfig schemas inherit the same property descriptions/enums/defaults as the single-document schema.
+
 ## [2.3.0] - 2026-10-12
 
 ### Added

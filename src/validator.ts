@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { computeTimings } from './config.js';
 
 export interface ValidationMetrics {
   charCount: number;
@@ -92,16 +93,10 @@ export function validateMarkdown(markdown: string, assetsDir?: string): Validati
     );
   }
 
-  const baseLoadTimeout = 60000;
-  const baseRenderDelay = 7000;
-  const estimatedLoadTimeoutMs = Math.min(
-    baseLoadTimeout + Math.floor(charCount / 10000) * 1000,
-    300000
-  );
-  const estimatedRenderDelayMs = Math.min(
-    baseRenderDelay + Math.floor(lineCount / 100) * 1000,
-    30000
-  );
+  const {
+    loadTimeout: estimatedLoadTimeoutMs,
+    renderDelay: estimatedRenderDelayMs,
+  } = computeTimings(charCount, lineCount);
   const estimatedPages = Math.max(1, Math.ceil(lineCount / 50));
 
   // 2. LaTeX Math detection

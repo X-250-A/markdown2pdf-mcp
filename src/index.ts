@@ -12,8 +12,17 @@ import path from 'path';
 import os from 'os';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { createRequire } from 'module';
-import { getThemeCss, THEME_NAMES } from './themes.js';
+import { getThemeCss } from './themes.js';
 import { validateMarkdown } from './validator.js';
+import {
+  DEFAULTS,
+  DOC_PROPERTIES,
+  computeTimings,
+  resolveMargins,
+  resolveOptions,
+  sharedConfigProperties,
+} from './config.js';
+import type { ConvertOptions, ResolvedOptions } from './config.js';
 
 const require = createRequire(import.meta.url);
 const pkg = require('../package.json');
@@ -26,32 +35,7 @@ const __dirname = path.dirname(__filename);
 
 tmp.setGracefulCleanup();
 
-export interface MarginSettings {
-  top?: string;
-  right?: string;
-  bottom?: string;
-  left?: string;
-}
-
-export interface ConvertOptions {
-  markdown?: string;
-  inputPath?: string;
-  outputFilename?: string;
-  paperFormat?: string;
-  paperOrientation?: string;
-  paperBorder?: string;
-  margin?: MarginSettings;
-  watermark?: string;
-  watermarkScope?: 'all-pages' | 'first-page';
-  showPageNumbers?: boolean;
-  theme?: string;
-  customCss?: string;
-  headerText?: string;
-  footerText?: string;
-  locale?: 'en' | 'zh';
-  overwrite?: boolean;
-  debug?: boolean;
-}
+export type { ConvertOptions, MarginSettings } from './config.js';
 
 export class MarkdownPdfServer {
   private server: Server;
@@ -99,109 +83,7 @@ export class MarkdownPdfServer {
             'Convert markdown content to PDF. Supports headers, lists, tables, code blocks with syntax highlighting, blockquotes, images, and Mermaid diagrams. Built-in themes include default, github, academic, report, and minimal. For security, rendering is self-contained: raw HTML is not executed, and images load only from base64 data URIs or relative paths inside M2P_ASSETS_DIR. External URLs are blocked by default.',
           inputSchema: {
             type: 'object',
-            properties: {
-              markdown: {
-                type: 'string',
-                description: 'Markdown content to convert to PDF',
-              },
-              inputPath: {
-                type: 'string',
-                description:
-                  'Path to a local markdown file on disk to convert. Alternative to passing raw markdown string.',
-              },
-              outputFilename: {
-                type: 'string',
-                description:
-                  'Filename or path for the PDF (default: "output.pdf"). Absolute paths are used as-is; relative paths are placed under M2P_OUTPUT_DIR or HOME.',
-              },
-              paperFormat: {
-                type: 'string',
-                description: 'Paper format for the PDF (default: letter)',
-                enum: ['letter', 'a4', 'a3', 'a5', 'legal', 'tabloid'],
-                default: 'letter',
-              },
-              paperOrientation: {
-                type: 'string',
-                description: 'Paper orientation for the PDF (default: portrait)',
-                enum: ['portrait', 'landscape'],
-                default: 'portrait',
-              },
-              paperBorder: {
-                type: 'string',
-                description:
-                  'Uniform border margin for the PDF (default: 2cm). Use CSS units (cm, mm, in, px).',
-                pattern: '^[0-9]+(\\.[0-9]+)?(cm|mm|in|px)$',
-                default: '20mm',
-              },
-              margin: {
-                type: 'object',
-                description:
-                  'Asymmetric margins for the PDF (top, right, bottom, left). Overrides paperBorder when provided.',
-                properties: {
-                  top: { type: 'string', description: 'Top margin (e.g. "25mm", "1in")' },
-                  right: { type: 'string', description: 'Right margin (e.g. "20mm", "0.75in")' },
-                  bottom: { type: 'string', description: 'Bottom margin (e.g. "25mm", "1in")' },
-                  left: { type: 'string', description: 'Left margin (e.g. "20mm", "0.75in")' },
-                },
-              },
-              theme: {
-                type: 'string',
-                description:
-                  'Visual styling theme: "default" (modern clean), "github" (GitHub markdown), "academic" (formal paper), "report" (executive report), "minimal" (lightweight minimalist), "cjk" (Chinese paper style: SimSun body, SimHei headings, 2em first-line indent).',
-                enum: THEME_NAMES,
-                default: 'default',
-              },
-              customCss: {
-                type: 'string',
-                description: 'Optional custom CSS to inject into the document for custom styling.',
-              },
-              watermark: {
-                type: 'string',
-                description:
-                  'Optional watermark text (max 15 characters, uppercase), e.g. "DRAFT", "CONFIDENTIAL".',
-                maxLength: 15,
-                pattern: '^[A-Z0-9\\s-]+$',
-              },
-              watermarkScope: {
-                type: 'string',
-                description:
-                  'Control watermark visibility: "all-pages" repeats on every page, "first-page" displays on first page only (default: all-pages).',
-                enum: ['all-pages', 'first-page'],
-                default: 'all-pages',
-              },
-              showPageNumbers: {
-                type: 'boolean',
-                description: 'Include page numbers in the PDF footer (default: false)',
-                default: false,
-              },
-              headerText: {
-                type: 'string',
-                description: 'Optional custom text to display in the header.',
-              },
-              footerText: {
-                type: 'string',
-                description: 'Optional custom text to display in the footer.',
-              },
-              locale: {
-                type: 'string',
-                description:
-                  'Language of the page-number footer: "en" ("Page X of Y") or "zh" ("第 X 页 / 共 Y 页"). Default: en.',
-                enum: ['en', 'zh'],
-                default: 'en',
-              },
-              overwrite: {
-                type: 'boolean',
-                description:
-                  'Replace an existing file at outputFilename instead of appending a numeric suffix (default: false).',
-                default: false,
-              },
-              debug: {
-                type: 'boolean',
-                description:
-                  'Keep the intermediate HTML file and report its path in the result, for troubleshooting (default: false).',
-                default: false,
-              },
-            },
+            properties: { ...DOC_PROPERTIES },
             required: ['markdown'],
           },
         },
@@ -217,32 +99,7 @@ export class MarkdownPdfServer {
                 description: 'List of documents to convert in this batch.',
                 items: {
                   type: 'object',
-                  properties: {
-                    markdown: { type: 'string', description: 'Markdown content' },
-                    inputPath: { type: 'string', description: 'Path to markdown file on disk' },
-                    outputFilename: { type: 'string', description: 'Destination PDF filename or path' },
-                    paperFormat: { type: 'string', enum: ['letter', 'a4', 'a3', 'a5', 'legal', 'tabloid'] },
-                    paperOrientation: { type: 'string', enum: ['portrait', 'landscape'] },
-                    paperBorder: { type: 'string' },
-                    margin: {
-                      type: 'object',
-                      properties: {
-                        top: { type: 'string' },
-                        right: { type: 'string' },
-                        bottom: { type: 'string' },
-                        left: { type: 'string' },
-                      },
-                    },
-                    theme: { type: 'string', enum: THEME_NAMES },
-                    customCss: { type: 'string' },
-                    watermark: { type: 'string' },
-                    watermarkScope: { type: 'string', enum: ['all-pages', 'first-page'] },
-                    showPageNumbers: { type: 'boolean' },
-                    headerText: { type: 'string' },
-                    footerText: { type: 'string' },
-                    locale: { type: 'string', enum: ['en', 'zh'] },
-                    overwrite: { type: 'boolean' },
-                  },
+                  properties: { ...DOC_PROPERTIES },
                   required: ['outputFilename'],
                 },
               },
@@ -250,17 +107,7 @@ export class MarkdownPdfServer {
                 type: 'object',
                 description:
                   'Default configuration applied to all documents in the batch unless overridden.',
-                properties: {
-                  paperFormat: { type: 'string', enum: ['letter', 'a4', 'a3', 'a5', 'legal', 'tabloid'], default: 'letter' },
-                  paperOrientation: { type: 'string', enum: ['portrait', 'landscape'], default: 'portrait' },
-                  paperBorder: { type: 'string', default: '20mm' },
-                  theme: { type: 'string', enum: THEME_NAMES, default: 'default' },
-                  showPageNumbers: { type: 'boolean', default: false },
-                  watermark: { type: 'string' },
-                  watermarkScope: { type: 'string', enum: ['all-pages', 'first-page'], default: 'all-pages' },
-                  locale: { type: 'string', enum: ['en', 'zh'], default: 'en' },
-                  overwrite: { type: 'boolean', default: false },
-                },
+                properties: sharedConfigProperties(),
               },
             },
             required: ['documents'],
@@ -316,7 +163,7 @@ export class MarkdownPdfServer {
     });
   }
 
-  private resolveMarkdownContent(args: { markdown?: string; inputPath?: string }): string {
+  private resolveMarkdownContent(args: Partial<ConvertOptions>): string {
     if (typeof args.markdown === 'string' && args.markdown.trim().length > 0) {
       return args.markdown;
     }
@@ -338,7 +185,7 @@ export class MarkdownPdfServer {
     );
   }
 
-  private resolveOutputPath(outputFilename: string = 'output.pdf'): string {
+  private resolveOutputPath(outputFilename: string = DEFAULTS.outputFilename): string {
     const baseDir = path.resolve(process.env.M2P_OUTPUT_DIR || os.homedir());
     const outputDir = path.resolve(
       baseDir,
@@ -381,27 +228,42 @@ export class MarkdownPdfServer {
     }
   }
 
-  private buildHtmlContent({
-    markdown,
-    paperFormat = 'letter',
-    paperOrientation = 'portrait',
-    paperBorder = '2cm',
-    margin,
-    watermark = '',
-    watermarkScope = 'all-pages',
-    theme = 'default',
-    customCss = '',
-  }: {
-    markdown: string;
-    paperFormat?: string;
-    paperOrientation?: string;
-    paperBorder?: string;
-    margin?: MarginSettings;
-    watermark?: string;
-    watermarkScope?: 'all-pages' | 'first-page';
-    theme?: string;
-    customCss?: string;
-  }): string {
+  private resolveAssetsDir(): string | undefined {
+    return process.env.M2P_ASSETS_DIR ? path.resolve(process.env.M2P_ASSETS_DIR) : undefined;
+  }
+
+  private allowAllImages(): boolean {
+    return (
+      process.argv.includes('--dangerously-allow-images') ||
+      process.env.M2P_DANGEROUSLY_ALLOW_ALL_IMAGES === 'true'
+    );
+  }
+
+  /** Single assembly point for renderPDF / renderBatchPDF option objects. */
+  private renderOptions(
+    o: ResolvedOptions,
+    extra: { htmlPath: string; pdfPath: string; renderDelay: number; loadTimeout: number }
+  ) {
+    return {
+      runningsPath: path.resolve(__dirname, 'runnings.js'),
+      cssPath: path.resolve(__dirname, 'css', 'pdf.css'),
+      highlightCssPath: '',
+      mermaidPath: path.resolve(__dirname, 'puppeteer', 'vendor', 'mermaid.min.js'),
+      assetsDir: this.resolveAssetsDir(),
+      allowAllImages: this.allowAllImages(),
+      paperFormat: o.paperFormat,
+      paperOrientation: o.paperOrientation,
+      margin: resolveMargins(o.margin, o.paperBorder),
+      watermarkScope: o.watermarkScope,
+      showPageNumbers: o.showPageNumbers,
+      headerText: o.headerText,
+      footerText: o.footerText,
+      locale: o.locale,
+      ...extra,
+    };
+  }
+
+  private buildHtmlContent(markdown: string, o: ResolvedOptions): string {
     const mdParser = new Remarkable({
       breaks: true,
       preset: 'default',
@@ -423,28 +285,22 @@ export class MarkdownPdfServer {
     });
 
     const watermarkClassName =
-      watermarkScope === 'first-page'
+      o.watermarkScope === 'first-page'
         ? 'watermark watermark--first-page'
         : 'watermark watermark--all-pages';
 
-    const assetsDir = process.env.M2P_ASSETS_DIR
-      ? path.resolve(process.env.M2P_ASSETS_DIR)
-      : undefined;
+    const assetsDir = this.resolveAssetsDir();
     const assetsBaseTag = assetsDir
       ? `<base href="${pathToFileURL(assetsDir + path.sep).href}">`
       : '';
 
     const headerOffset = '12.5mm';
-    const showWatermarkAllPages = Boolean(
-      watermark && watermarkScope === 'all-pages'
-    );
+    const showWatermarkAllPages = Boolean(o.watermark && o.watermarkScope === 'all-pages');
 
-    const marginTop = margin?.top || paperBorder;
-    const marginRight = margin?.right || paperBorder;
-    const marginBottom = margin?.bottom || paperBorder;
-    const marginLeft = margin?.left || paperBorder;
+    const { top: marginTop, right: marginRight, bottom: marginBottom, left: marginLeft } =
+      resolveMargins(o.margin, o.paperBorder);
 
-    const themeStyles = getThemeCss(theme, customCss);
+    const themeStyles = getThemeCss(o.theme, o.customCss);
 
     return `<!DOCTYPE html>
 <html>
@@ -457,7 +313,7 @@ export class MarkdownPdfServer {
       margin-right: ${marginRight};
       margin-bottom: ${marginBottom};
       margin-left: ${marginLeft};
-      size: ${paperFormat} ${paperOrientation};
+      size: ${o.paperFormat} ${o.paperOrientation};
     }
     ${showWatermarkAllPages ? `@page:first { margin-top: ${marginTop}; }` : ''}
     html, body {
@@ -487,7 +343,7 @@ export class MarkdownPdfServer {
       display: flex;
       justify-content: center;
       align-items: center;
-      font-size: calc(${paperFormat === 'letter' ? '8.5in' : '210mm'} * 0.14);
+      font-size: calc(${o.paperFormat === 'letter' ? '8.5in' : '210mm'} * 0.14);
       color: rgba(0, 0, 0, 0.15);
       font-family: Arial, sans-serif;
       white-space: nowrap;
@@ -506,7 +362,7 @@ export class MarkdownPdfServer {
     <div class="content">
       ${mdParser.render(markdown)}
     </div>
-    ${watermark ? `<div class="${watermarkClassName}" data-scope="${watermarkScope}">${watermark}</div>` : ''}
+    ${o.watermark ? `<div class="${watermarkClassName}" data-scope="${o.watermarkScope}">${o.watermark}</div>` : ''}
   </div>
 </body>
 </html>`;
@@ -537,84 +393,27 @@ export class MarkdownPdfServer {
       );
     }
 
-    const {
-      outputFilename = 'output.pdf',
-      paperFormat = 'letter',
-      paperOrientation = 'portrait',
-      paperBorder = '2cm',
-      margin,
-      watermark = '',
-      watermarkScope = 'all-pages',
-      showPageNumbers = false,
-      theme = 'default',
-      customCss = '',
-      headerText = '',
-      footerText = '',
-      locale = 'en',
-      overwrite = false,
-      debug = false,
-    } = args;
+    const o = resolveOptions(args);
 
-    const initialOutputPath = this.resolveOutputPath(outputFilename);
+    const initialOutputPath = this.resolveOutputPath(o.outputFilename);
     const finalOutputPath = path.resolve(
-      overwrite ? initialOutputPath : this.getIncrementalPath(initialOutputPath)
-    );
-
-    const baseLoadTimeout = 60000;
-    const baseRenderDelay = 7000;
-    const loadTimeout = Math.min(
-      baseLoadTimeout + Math.floor(contentSize / 10000) * 1000,
-      300000
-    );
-    const renderDelay = Math.min(
-      baseRenderDelay + Math.floor(lineCount / 100) * 1000,
-      30000
+      o.overwrite ? initialOutputPath : this.getIncrementalPath(initialOutputPath)
     );
 
     let tmpHtmlPath: string | null = null;
     try {
-      const html = this.buildHtmlContent({
-        markdown,
-        paperFormat,
-        paperOrientation,
-        paperBorder,
-        margin,
-        watermark,
-        watermarkScope,
-        theme,
-        customCss,
-      });
+      const html = this.buildHtmlContent(markdown, o);
 
       tmpHtmlPath = await this.createTempHtmlFile(html);
 
-      const assetsDir = process.env.M2P_ASSETS_DIR
-        ? path.resolve(process.env.M2P_ASSETS_DIR)
-        : undefined;
-
       const renderPDF = (await import('./puppeteer/render.js')).default;
-      await renderPDF({
-        htmlPath: tmpHtmlPath,
-        pdfPath: finalOutputPath,
-        runningsPath: path.resolve(__dirname, 'runnings.js'),
-        cssPath: path.resolve(__dirname, 'css', 'pdf.css'),
-        highlightCssPath: '',
-        mermaidPath: path.resolve(__dirname, 'puppeteer', 'vendor', 'mermaid.min.js'),
-        assetsDir,
-        allowAllImages:
-          process.argv.includes('--dangerously-allow-images') ||
-          process.env.M2P_DANGEROUSLY_ALLOW_ALL_IMAGES === 'true',
-        paperFormat,
-        paperOrientation,
-        paperBorder,
-        margin,
-        watermarkScope,
-        showPageNumbers,
-        headerText,
-        footerText,
-        locale,
-        renderDelay,
-        loadTimeout,
-      });
+      await renderPDF(
+        this.renderOptions(o, {
+          htmlPath: tmpHtmlPath,
+          pdfPath: finalOutputPath,
+          ...computeTimings(contentSize, lineCount),
+        })
+      );
 
       if (!fs.existsSync(finalOutputPath)) {
         return {
@@ -629,7 +428,7 @@ export class MarkdownPdfServer {
       }
 
       const updates = [
-        `Starting PDF conversion (format: ${paperFormat}, orientation: ${paperOrientation}, theme: ${theme})`,
+        `Starting PDF conversion (format: ${o.paperFormat}, orientation: ${o.paperOrientation}, theme: ${o.theme})`,
         `Content size: ${Math.round(contentSize / 1024)}KB (${lineCount} lines)`,
         `PDF file created successfully at: ${finalOutputPath}`,
         `File exists: ${fs.existsSync(finalOutputPath)}`,
@@ -642,7 +441,7 @@ export class MarkdownPdfServer {
           `Note: ${path.basename(initialOutputPath)} already existed; output was written to a suffixed path. Pass overwrite: true to replace it instead.`
         );
       }
-      if (debug && tmpHtmlPath) {
+      if (o.debug && tmpHtmlPath) {
         updates.push(`Intermediate HTML kept at: ${tmpHtmlPath}`);
       }
 
@@ -666,7 +465,7 @@ export class MarkdownPdfServer {
         ],
       };
     } finally {
-      if (!debug && tmpHtmlPath && fs.existsSync(tmpHtmlPath)) {
+      if (!o.debug && tmpHtmlPath && fs.existsSync(tmpHtmlPath)) {
         fs.promises.unlink(tmpHtmlPath).catch(() => {});
       }
     }
@@ -692,60 +491,31 @@ export class MarkdownPdfServer {
     try {
       for (let i = 0; i < documents.length; i++) {
         const doc = documents[i];
-        const merged: ConvertOptions = {
-          ...sharedConfig,
-          ...doc,
-        };
+        const merged = resolveOptions({ ...sharedConfig, ...doc });
 
-        const markdown = this.resolveMarkdownContent(merged);
-        const outputFilename = merged.outputFilename || `batch-output-${i + 1}.pdf`;
+        const markdown = this.resolveMarkdownContent({
+          markdown: doc.markdown,
+          inputPath: doc.inputPath,
+        });
+        const outputFilename =
+          doc.outputFilename || sharedConfig.outputFilename || `batch-output-${i + 1}.pdf`;
         const initialOutputPath = this.resolveOutputPath(outputFilename);
         const finalOutputPath = path.resolve(
           merged.overwrite ? initialOutputPath : this.getIncrementalPath(initialOutputPath)
         );
 
-        const html = this.buildHtmlContent({
-          markdown,
-          paperFormat: merged.paperFormat || 'letter',
-          paperOrientation: merged.paperOrientation || 'portrait',
-          paperBorder: merged.paperBorder || '20mm',
-          margin: merged.margin,
-          watermark: merged.watermark || '',
-          watermarkScope: merged.watermarkScope || 'all-pages',
-          theme: merged.theme || 'default',
-          customCss: merged.customCss || '',
-        });
+        const html = this.buildHtmlContent(markdown, merged);
 
         const tmpHtmlPath = await this.createTempHtmlFile(html);
         tempHtmlFiles.push(tmpHtmlPath);
 
-        const assetsDir = process.env.M2P_ASSETS_DIR
-          ? path.resolve(process.env.M2P_ASSETS_DIR)
-          : undefined;
-
-        batchRenderItems.push({
-          htmlPath: tmpHtmlPath,
-          pdfPath: finalOutputPath,
-          runningsPath: path.resolve(__dirname, 'runnings.js'),
-          cssPath: path.resolve(__dirname, 'css', 'pdf.css'),
-          highlightCssPath: '',
-          mermaidPath: path.resolve(__dirname, 'puppeteer', 'vendor', 'mermaid.min.js'),
-          assetsDir,
-          allowAllImages:
-            process.argv.includes('--dangerously-allow-images') ||
-            process.env.M2P_DANGEROUSLY_ALLOW_ALL_IMAGES === 'true',
-          paperFormat: merged.paperFormat || 'letter',
-          paperOrientation: merged.paperOrientation || 'portrait',
-          paperBorder: merged.paperBorder || '20mm',
-          margin: merged.margin,
-          watermarkScope: merged.watermarkScope || 'all-pages',
-          showPageNumbers: merged.showPageNumbers || false,
-          headerText: merged.headerText || '',
-          footerText: merged.footerText || '',
-          locale: merged.locale || 'en',
-          renderDelay: 5000,
-          loadTimeout: 60000,
-        });
+        batchRenderItems.push(
+          this.renderOptions(merged, {
+            htmlPath: tmpHtmlPath,
+            pdfPath: finalOutputPath,
+            ...computeTimings(markdown.length, markdown.split('\n').length),
+          })
+        );
       }
 
       const batchResult = await renderBatchPDF(batchRenderItems);

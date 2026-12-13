@@ -1,9 +1,6 @@
-export interface MarginOptions {
-  top?: string;
-  right?: string;
-  bottom?: string;
-  left?: string;
-}
+import type { MarginSettings } from '../config.js';
+
+export type MarginOptions = MarginSettings;
 
 export interface RenderPDFOptions {
   htmlPath: string;
@@ -16,7 +13,6 @@ export interface RenderPDFOptions {
   allowAllImages?: boolean;
   paperFormat: string;
   paperOrientation: string;
-  paperBorder?: string;
   margin?: MarginOptions;
   watermarkScope: 'all-pages' | 'first-page';
   showPageNumbers: boolean;
