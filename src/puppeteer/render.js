@@ -139,6 +139,7 @@ async function renderPageInBrowser(browser, {
   showPageNumbers,
   headerText = '',
   footerText = '',
+  locale = 'en',
   renderDelay = 7000,
   loadTimeout = 60000
 }) {
@@ -209,9 +210,19 @@ async function renderPageInBrowser(browser, {
     });
 
     if (cssPath && fs.existsSync(cssPath)) {
-      await page.addStyleTag({ path: cssPath }).catch(err => {
-        throw new Error(`Failed to add CSS: ${err.message}`);
-      });
+      // Inject base CSS before the document's inline theme styles so themes and
+      // customCss win the cascade at equal specificity (addStyleTag would append
+      // it after, silently overriding every built-in theme).
+      const baseCss = await fs.promises.readFile(cssPath, 'utf8');
+      await page
+        .evaluate((css) => {
+          const el = document.createElement('style');
+          el.textContent = css;
+          document.head.insertBefore(el, document.head.firstChild);
+        }, baseCss)
+        .catch(err => {
+          throw new Error(`Failed to add CSS: ${err.message}`);
+        });
     }
 
     if (highlightCssPath && fs.existsSync(highlightCssPath)) {
@@ -274,7 +285,8 @@ async function renderPageInBrowser(browser, {
       watermarkScope,
       showPageNumbers,
       headerText,
-      footerText
+      footerText,
+      locale
     });
 
     const shouldDisplayHeaderFooter = Boolean(

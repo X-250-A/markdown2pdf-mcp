@@ -22,6 +22,7 @@ export interface RenderPDFOptions {
   showPageNumbers: boolean;
   headerText?: string;
   footerText?: string;
+  locale?: string;
   renderDelay: number;
   loadTimeout: number;
   browser?: any;

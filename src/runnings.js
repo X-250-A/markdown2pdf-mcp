@@ -56,7 +56,8 @@ export default function buildHeaderFooter({
   watermarkScope = 'all-pages',
   showPageNumbers = false,
   headerText = '',
-  footerText = ''
+  footerText = '',
+  locale = 'en'
 } = {}) {
   const safeWatermark = escapeHtml(watermarkText);
   const safeHeaderText = escapeHtml(headerText);
@@ -73,7 +74,9 @@ export default function buildHeaderFooter({
     ? `<span class="m2p-custom-footer">${safeFooterText}</span>`
     : '<span></span>';
   const pageNumberSpan = showPageNumbers
-    ? `<span class="m2p-page-number">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>`
+    ? locale === 'zh'
+      ? `<span class="m2p-page-number">第 <span class="pageNumber"></span> 页 / 共 <span class="totalPages"></span> 页</span>`
+      : `<span class="m2p-page-number">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>`
     : '<span></span>';
 
   const header = `

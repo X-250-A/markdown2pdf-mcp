@@ -11,7 +11,7 @@ Inspired by Alan Shaw's [markdown-pdf](https://github.com/alanshaw/markdown-pdf)
 - Convert Markdown to PDF with a single command
 - High-performance batch conversions sharing a single browser session (`batch_create_pdf`)
 - Pre-flight Markdown validation and linting without launching a browser (`validate_markdown`)
-- Built-in visual themes: `default`, `github`, `academic`, `report`, and `minimal`
+- Built-in visual themes: `default`, `github`, `academic`, `report`, `minimal`, and `cjk` (Chinese paper style)
 - Custom CSS styling and font overrides
 - Asymmetric margin support (`margin: { top, right, bottom, left }`)
 - Convert from string or directly from local file path (`inputPath`)
@@ -116,13 +116,16 @@ The server provides three focused tools:
   };
 
   // Themes & Styling
-  theme?: string;           // 'default', 'github', 'academic', 'report', 'minimal'
+  theme?: string;           // 'default', 'github', 'academic', 'report', 'minimal', 'cjk'
   customCss?: string;       // Custom CSS injected into the page
 
   // Header, Footer & Watermark
   watermark?: string;       // Watermark text (max 15 characters, uppercase)
   watermarkScope?: string;  // 'all-pages' (default) or 'first-page'
   showPageNumbers?: boolean;// Show page numbers in footer (default: false)
+  locale?: string;          // 'en' (default) or 'zh' page-number footer language
+  overwrite?: boolean;      // Replace existing output instead of appending -1, -2... (default: false)
+  debug?: boolean;          // Keep & report intermediate HTML path (default: false)
   headerText?: string;      // Custom running header text
   footerText?: string;      // Custom running footer text
 }

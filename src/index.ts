@@ -48,6 +48,9 @@ export interface ConvertOptions {
   customCss?: string;
   headerText?: string;
   footerText?: string;
+  locale?: 'en' | 'zh';
+  overwrite?: boolean;
+  debug?: boolean;
 }
 
 export class MarkdownPdfServer {
@@ -144,7 +147,7 @@ export class MarkdownPdfServer {
               theme: {
                 type: 'string',
                 description:
-                  'Visual styling theme: "default" (modern clean), "github" (GitHub markdown), "academic" (formal paper), "report" (executive report), "minimal" (lightweight minimalist).',
+                  'Visual styling theme: "default" (modern clean), "github" (GitHub markdown), "academic" (formal paper), "report" (executive report), "minimal" (lightweight minimalist), "cjk" (Chinese paper style: SimSun body, SimHei headings, 2em first-line indent).',
                 enum: THEME_NAMES,
                 default: 'default',
               },
@@ -178,6 +181,25 @@ export class MarkdownPdfServer {
               footerText: {
                 type: 'string',
                 description: 'Optional custom text to display in the footer.',
+              },
+              locale: {
+                type: 'string',
+                description:
+                  'Language of the page-number footer: "en" ("Page X of Y") or "zh" ("第 X 页 / 共 Y 页"). Default: en.',
+                enum: ['en', 'zh'],
+                default: 'en',
+              },
+              overwrite: {
+                type: 'boolean',
+                description:
+                  'Replace an existing file at outputFilename instead of appending a numeric suffix (default: false).',
+                default: false,
+              },
+              debug: {
+                type: 'boolean',
+                description:
+                  'Keep the intermediate HTML file and report its path in the result, for troubleshooting (default: false).',
+                default: false,
               },
             },
             required: ['markdown'],
@@ -218,6 +240,8 @@ export class MarkdownPdfServer {
                     showPageNumbers: { type: 'boolean' },
                     headerText: { type: 'string' },
                     footerText: { type: 'string' },
+                    locale: { type: 'string', enum: ['en', 'zh'] },
+                    overwrite: { type: 'boolean' },
                   },
                   required: ['outputFilename'],
                 },
@@ -234,6 +258,8 @@ export class MarkdownPdfServer {
                   showPageNumbers: { type: 'boolean', default: false },
                   watermark: { type: 'string' },
                   watermarkScope: { type: 'string', enum: ['all-pages', 'first-page'], default: 'all-pages' },
+                  locale: { type: 'string', enum: ['en', 'zh'], default: 'en' },
+                  overwrite: { type: 'boolean', default: false },
                 },
               },
             },
@@ -345,6 +371,16 @@ export class MarkdownPdfServer {
     return newPath;
   }
 
+  private readPdfStats(pdfPath: string): { pages: number; kb: number } {
+    try {
+      const buf = fs.readFileSync(pdfPath);
+      const pages = (buf.toString('latin1').match(/\/Type\s*\/Page(?![a-zA-Z])/g) || []).length;
+      return { pages, kb: Math.round(buf.length / 1024) };
+    } catch {
+      return { pages: 0, kb: 0 };
+    }
+  }
+
   private buildHtmlContent({
     markdown,
     paperFormat = 'letter',
@@ -432,11 +468,12 @@ export class MarkdownPdfServer {
     }
     .page {
       position: relative;
-      width: ${paperFormat === 'letter' ? '8.5in' : '210mm'};
-      height: ${paperFormat === 'letter' ? '11in' : '297mm'};
+      width: 100%;
+      height: auto;
       margin: 0;
-      padding: 20px;
+      padding: 0;
       box-sizing: border-box;
+      display: flow-root;
     }
     .content {
       position: relative;
@@ -513,10 +550,15 @@ export class MarkdownPdfServer {
       customCss = '',
       headerText = '',
       footerText = '',
+      locale = 'en',
+      overwrite = false,
+      debug = false,
     } = args;
 
     const initialOutputPath = this.resolveOutputPath(outputFilename);
-    const finalOutputPath = path.resolve(this.getIncrementalPath(initialOutputPath));
+    const finalOutputPath = path.resolve(
+      overwrite ? initialOutputPath : this.getIncrementalPath(initialOutputPath)
+    );
 
     const baseLoadTimeout = 60000;
     const baseRenderDelay = 7000;
@@ -569,6 +611,7 @@ export class MarkdownPdfServer {
         showPageNumbers,
         headerText,
         footerText,
+        locale,
         renderDelay,
         loadTimeout,
       });
@@ -592,6 +635,17 @@ export class MarkdownPdfServer {
         `File exists: ${fs.existsSync(finalOutputPath)}`,
       ];
 
+      const stats = this.readPdfStats(finalOutputPath);
+      updates.push(`Result: ${stats.pages} page(s), ${stats.kb} KB`);
+      if (finalOutputPath !== initialOutputPath) {
+        updates.push(
+          `Note: ${path.basename(initialOutputPath)} already existed; output was written to a suffixed path. Pass overwrite: true to replace it instead.`
+        );
+      }
+      if (debug && tmpHtmlPath) {
+        updates.push(`Intermediate HTML kept at: ${tmpHtmlPath}`);
+      }
+
       return {
         content: [
           {
@@ -612,7 +666,7 @@ export class MarkdownPdfServer {
         ],
       };
     } finally {
-      if (tmpHtmlPath && fs.existsSync(tmpHtmlPath)) {
+      if (!debug && tmpHtmlPath && fs.existsSync(tmpHtmlPath)) {
         fs.promises.unlink(tmpHtmlPath).catch(() => {});
       }
     }
@@ -646,7 +700,9 @@ export class MarkdownPdfServer {
         const markdown = this.resolveMarkdownContent(merged);
         const outputFilename = merged.outputFilename || `batch-output-${i + 1}.pdf`;
         const initialOutputPath = this.resolveOutputPath(outputFilename);
-        const finalOutputPath = path.resolve(this.getIncrementalPath(initialOutputPath));
+        const finalOutputPath = path.resolve(
+          merged.overwrite ? initialOutputPath : this.getIncrementalPath(initialOutputPath)
+        );
 
         const html = this.buildHtmlContent({
           markdown,
@@ -686,6 +742,7 @@ export class MarkdownPdfServer {
           showPageNumbers: merged.showPageNumbers || false,
           headerText: merged.headerText || '',
           footerText: merged.footerText || '',
+          locale: merged.locale || 'en',
           renderDelay: 5000,
           loadTimeout: 60000,
         });

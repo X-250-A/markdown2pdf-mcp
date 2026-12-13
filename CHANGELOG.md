@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [2.4.0] - 2026-12-13
+
+### Fixed
+
+- Page content wrapper (`.page`) no longer uses a fixed paper width (`210mm` / `8.5in`) or inner padding. Previously, when `paperBorder`/`margin` reduced the printable width, the oversized wrapper caused the browser to shrink-to-fit, silently scaling all fonts and spacing (e.g. 12pt rendered as 8.4pt). Page margins now come solely from `paperBorder`/`margin`. `.page` also establishes a block formatting context (`display: flow-root`) so heading margins cannot collapse into an extra blank page.
+- CSS cascade order fixed: the base stylesheet (`pdf.css`) is now injected before the inline theme styles instead of after, so built-in themes and `customCss` are no longer silently overridden (previously every theme's body/heading fonts and sizes lost to `pdf.css`).
+
+### Added
+
+- `cjk` theme: Chinese paper style (SimSun body at 12pt, SimHei headings, 2em first-line indent, justified paragraphs).
+- `locale` parameter (`en` | `zh`): page-number footer language ("Page X of Y" vs "第 X 页 / 共 Y 页").
+- `overwrite` parameter: replace an existing output file instead of appending a numeric suffix; when a suffix is applied, the result now reports it explicitly.
+- Result metadata: page count and file size are now included in the tool result.
+- `debug` parameter: keep and report the intermediate HTML path for troubleshooting.
+- Cross-platform build: `copy-assets` script no longer relies on POSIX `mkdir -p`/`cp` (previously broken on Windows cmd); symlink-escape test skips gracefully when the OS refuses symlinks (EPERM/EACCES on Windows without developer mode).
+
 ## [2.3.0] - 2026-10-12
 
 ### Added

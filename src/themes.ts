@@ -2,9 +2,9 @@
  * Built-in themes and CSS styling manager for markdown2pdf.
  */
 
-export type ThemeName = 'default' | 'github' | 'academic' | 'report' | 'minimal';
+export type ThemeName = 'default' | 'github' | 'academic' | 'report' | 'minimal' | 'cjk';
 
-export const THEME_NAMES: ThemeName[] = ['default', 'github', 'academic', 'report', 'minimal'];
+export const THEME_NAMES: ThemeName[] = ['default', 'github', 'academic', 'report', 'minimal', 'cjk'];
 
 export const THEMES: Record<ThemeName, string> = {
   default: `
@@ -362,6 +362,40 @@ export const THEMES: Record<ThemeName, string> = {
       border: none;
       padding: 0;
     }
+  `,
+  cjk: `
+    body {
+      font-family: "SimSun", "宋体", "Songti SC", "Noto Serif CJK SC", serif;
+      font-size: 12pt;
+      line-height: 1.5;
+      color: #000000;
+      background-color: #ffffff;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      font-family: "SimHei", "黑体", "Heiti SC", "Noto Sans CJK SC", sans-serif;
+      font-weight: 400;
+      color: #000000;
+    }
+    h1 { font-size: 18pt; text-align: center; margin: 0 0 18pt 0; }
+    h2 { font-size: 14pt; margin: 14pt 0 6pt 0; }
+    h3 { font-size: 12pt; margin: 10pt 0 4pt 0; }
+    p { text-indent: 2em; margin: 0 0 6pt 0; text-align: justify; }
+    blockquote {
+      margin: 6pt 12pt 12pt 12pt;
+      padding: 2pt 8pt;
+      border-left: 2pt solid #999999;
+      color: #444444;
+      font-size: 10.5pt;
+    }
+    blockquote p { text-indent: 0; }
+    ul, ol { margin: 0 0 6pt 0; padding-left: 2em; }
+    li { margin-bottom: 3pt; }
+    table { border-collapse: collapse; margin: 6pt 0; width: 100%; }
+    th, td { border: 0.5pt solid #666666; padding: 3pt 6pt; font-size: 10.5pt; }
+    code, pre { font-family: "Courier New", monospace; font-size: 10pt; }
+    pre { background: #f5f5f5; border: 0.5pt solid #cccccc; padding: 6pt; white-space: pre-wrap; }
+    a { color: #000000; }
+    hr { border: none; border-top: 0.5pt solid #999999; margin: 12pt 0; }
   `
 };
 

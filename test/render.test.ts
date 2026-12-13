@@ -210,6 +210,10 @@ describe('isAllowedFileUrl (assets-dir canonicalization)', () => {
     try {
       fs.symlinkSync(outsideSecret, linkPath);
       expect(isAllowedFileUrl(pathToFileURLReal(linkPath), assetsDir)).toBe(false);
+    } catch (err) {
+      // Windows without developer mode refuses symlinks (EPERM/EACCES); skip that assertion
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== 'EPERM' && code !== 'EACCES') throw err;
     } finally {
       fs.rmSync(linkPath, { force: true });
     }
