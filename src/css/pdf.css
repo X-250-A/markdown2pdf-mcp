@@ -1,3 +1,10 @@
+/**
+ * Base stylesheet: injected BEFORE the inline theme styles (see render.js),
+ * so themes act as deltas on top of it and customCss wins last.
+ * Cascade contract: pdf.css (base) -> theme CSS -> customCss.
+ * Anything every theme repeats identically belongs here, not in themes.ts.
+ */
+
 .watermark {
   position: fixed;
   top: 50%;
@@ -34,6 +41,11 @@ h1, h2, h3, h4, h5, h6 {
   margin-bottom: 10px;
 }
 
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
 code {
   font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
   padding: 2px 4px;
@@ -63,5 +75,6 @@ pre code {
   color: inherit;
   white-space: pre-wrap;
   background-color: transparent;
+  border: none;
   border-radius: 0;
 }

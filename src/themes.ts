@@ -1,5 +1,10 @@
 /**
  * Built-in themes and CSS styling manager for markdown2pdf.
+ *
+ * Cascade contract (see src/css/pdf.css): base resets live in pdf.css and are
+ * injected first; each theme below is a DELTA on top of the base; user
+ * customCss is appended last and wins. Do not repeat base-layer declarations
+ * here (body margin/padding/background, table collapse/width, pre-code reset).
  */
 
 export type ThemeName = 'default' | 'github' | 'academic' | 'report' | 'minimal' | 'cjk';
@@ -13,9 +18,6 @@ export const THEMES: Record<ThemeName, string> = {
       font-size: 14px;
       line-height: 1.6;
       color: #24292e;
-      background-color: #ffffff;
-      margin: 0;
-      padding: 0;
     }
     h1, h2, h3, h4, h5, h6 {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -49,13 +51,6 @@ export const THEMES: Record<ThemeName, string> = {
       border-radius: 6px;
       border: 1px solid #d0d7de;
     }
-    pre code {
-      padding: 0;
-      font-size: inherit;
-      color: inherit;
-      background-color: transparent;
-      border-radius: 0;
-    }
     blockquote {
       padding: 0 1em;
       color: #57606a;
@@ -64,8 +59,6 @@ export const THEMES: Record<ThemeName, string> = {
     }
     table {
       border-spacing: 0;
-      border-collapse: collapse;
-      width: 100%;
       margin-bottom: 16px;
     }
     table th, table td {
@@ -87,7 +80,6 @@ export const THEMES: Record<ThemeName, string> = {
       font-size: 14px;
       line-height: 1.5;
       color: #1f2328;
-      background-color: #ffffff;
     }
     h1, h2, h3, h4, h5, h6 {
       font-weight: 600;
@@ -113,8 +105,6 @@ export const THEMES: Record<ThemeName, string> = {
       margin: 0 0 16px 0;
     }
     table {
-      border-collapse: collapse;
-      width: 100%;
       margin-bottom: 16px;
       display: block;
       overflow: auto;
@@ -145,10 +135,6 @@ export const THEMES: Record<ThemeName, string> = {
       line-height: 1.45;
       border: 1px solid #d1d9e0;
     }
-    pre code {
-      background-color: transparent;
-      padding: 0;
-    }
   `,
 
   academic: `
@@ -157,7 +143,6 @@ export const THEMES: Record<ThemeName, string> = {
       font-size: 11pt;
       line-height: 1.5;
       color: #111111;
-      background-color: #ffffff;
       text-align: justify;
     }
     h1, h2, h3, h4, h5, h6 {
@@ -184,8 +169,6 @@ export const THEMES: Record<ThemeName, string> = {
       color: #333333;
     }
     table {
-      border-collapse: collapse;
-      width: 100%;
       margin: 12pt 0;
       font-size: 10pt;
     }
@@ -225,7 +208,6 @@ export const THEMES: Record<ThemeName, string> = {
       font-size: 13px;
       line-height: 1.6;
       color: #2c3e50;
-      background-color: #ffffff;
     }
     h1 {
       font-size: 26px;
@@ -262,8 +244,6 @@ export const THEMES: Record<ThemeName, string> = {
       color: #2c5282;
     }
     table {
-      width: 100%;
-      border-collapse: collapse;
       margin: 16px 0;
       box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     }
@@ -298,12 +278,6 @@ export const THEMES: Record<ThemeName, string> = {
       font-size: 12px;
       line-height: 1.5;
     }
-    pre code {
-      color: inherit;
-      background-color: transparent;
-      border: none;
-      padding: 0;
-    }
   `,
 
   minimal: `
@@ -312,7 +286,6 @@ export const THEMES: Record<ThemeName, string> = {
       font-size: 13px;
       line-height: 1.7;
       color: #333333;
-      background-color: #ffffff;
     }
     h1, h2, h3, h4, h5, h6 {
       font-weight: 400;
@@ -331,8 +304,6 @@ export const THEMES: Record<ThemeName, string> = {
       font-style: italic;
     }
     table {
-      width: 100%;
-      border-collapse: collapse;
       margin: 16px 0;
     }
     table th, table td {
@@ -357,11 +328,6 @@ export const THEMES: Record<ThemeName, string> = {
       padding: 12px;
       margin: 16px 0;
     }
-    pre code {
-      background: transparent;
-      border: none;
-      padding: 0;
-    }
   `,
   cjk: `
     body {
@@ -369,7 +335,6 @@ export const THEMES: Record<ThemeName, string> = {
       font-size: 12pt;
       line-height: 1.5;
       color: #000000;
-      background-color: #ffffff;
     }
     h1, h2, h3, h4, h5, h6 {
       font-family: "SimHei", "黑体", "Heiti SC", "Noto Sans CJK SC", sans-serif;
@@ -390,7 +355,7 @@ export const THEMES: Record<ThemeName, string> = {
     blockquote p { text-indent: 0; }
     ul, ol { margin: 0 0 6pt 0; padding-left: 2em; }
     li { margin-bottom: 3pt; }
-    table { border-collapse: collapse; margin: 6pt 0; width: 100%; }
+    table { margin: 6pt 0; }
     th, td { border: 0.5pt solid #666666; padding: 3pt 6pt; font-size: 10.5pt; }
     code, pre { font-family: "Courier New", monospace; font-size: 10pt; }
     pre { background: #f5f5f5; border: 0.5pt solid #cccccc; padding: 6pt; white-space: pre-wrap; }

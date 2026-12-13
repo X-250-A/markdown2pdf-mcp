@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Themes are now deltas over a single base stylesheet: shared resets
+  (body background, `table` collapse/width, `pre code` reset incl. `border: none`)
+  moved from the six theme strings into `src/css/pdf.css`; the cascade contract
+  (base → theme → customCss) is documented in both files. Verified
+  pixel-identical rendering across all six themes before/after.
 - SSOT refactor: new `src/config.ts` is the single source of truth for enums, shared types, `DEFAULTS`, `TIMINGS`, margin resolution (`resolveMargins`), dynamic timings (`computeTimings`) and per-document JSON-schema fragments (`DOC_PROPERTIES`, `sharedConfigProperties`). `index.ts`, `validator.ts` and `render.js` derive defaults/margins/timings from it instead of repeating literals; `render.js` no longer re-derives margins from `paperBorder` (resolved once in `index.ts`); the batch path uses the same dynamic timings as single conversions; batch and sharedConfig schemas inherit the same property descriptions/enums/defaults as the single-document schema.
 
 ## [2.3.0] - 2026-10-12
