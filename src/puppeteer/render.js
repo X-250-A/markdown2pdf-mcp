@@ -3,6 +3,9 @@ import { pathToFileURL, fileURLToPath } from 'url';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
+// Plain-JS asset file. '../config.js' resolves to the tsc-emitted build/config.js
+// at runtime, and to src/config.ts under jest's moduleNameMapper (which strips
+// the .js suffix). Do not run this file straight from src/ without that mapping.
 import { DEFAULTS, TIMINGS } from '../config.js';
 
 const CHROME_VERSION = '131.0.6778.204';

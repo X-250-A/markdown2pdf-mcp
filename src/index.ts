@@ -163,13 +163,18 @@ export class MarkdownPdfServer {
     });
   }
 
-  private resolveMarkdownContent(args: Partial<ConvertOptions>): string {
-    if (typeof args.markdown === 'string' && args.markdown.trim().length > 0) {
-      return args.markdown;
+  /**
+   * Resolve document content independently of styling options: ResolvedOptions
+   * intentionally carries no content fields, so callers pass markdown/inputPath
+   * explicitly instead of smuggling them through the options object.
+   */
+  private resolveMarkdownContent(markdown?: string, inputPath?: string): string {
+    if (typeof markdown === 'string' && markdown.trim().length > 0) {
+      return markdown;
     }
 
-    if (typeof args.inputPath === 'string' && args.inputPath.trim().length > 0) {
-      const fullInputPath = path.resolve(args.inputPath);
+    if (typeof inputPath === 'string' && inputPath.trim().length > 0) {
+      const fullInputPath = path.resolve(inputPath);
       if (!fs.existsSync(fullInputPath)) {
         throw new McpError(
           ErrorCode.InvalidParams,
@@ -381,7 +386,7 @@ export class MarkdownPdfServer {
   }
 
   private async handleCreatePdf(args: ConvertOptions) {
-    const markdown = this.resolveMarkdownContent(args);
+    const markdown = this.resolveMarkdownContent(args.markdown, args.inputPath);
     const contentSize = markdown.length;
     const lineCount = markdown.split('\n').length;
 
@@ -494,10 +499,7 @@ export class MarkdownPdfServer {
         const doc = documents[i];
         const merged = resolveOptions({ ...sharedConfig, ...doc });
 
-        const markdown = this.resolveMarkdownContent({
-          markdown: doc.markdown,
-          inputPath: doc.inputPath,
-        });
+        const markdown = this.resolveMarkdownContent(doc.markdown, doc.inputPath);
         const outputFilename =
           doc.outputFilename || sharedConfig.outputFilename || `batch-output-${i + 1}.pdf`;
         const initialOutputPath = this.resolveOutputPath(outputFilename);
@@ -567,7 +569,7 @@ export class MarkdownPdfServer {
   private async handleValidateMarkdown(args: { markdown?: string; inputPath?: string }) {
     let content = '';
     try {
-      content = this.resolveMarkdownContent(args);
+      content = this.resolveMarkdownContent(args.markdown, args.inputPath);
     } catch (err: unknown) {
       return {
         isError: true,
